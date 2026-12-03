@@ -69,6 +69,8 @@ main(int argc, char *argv[]) {
   for (int i = 1; i < argc; i++) {
     if (strcmp(argv[i], "--expose-gc") == 0) {
       bare__platform_options.expose_garbage_collection = true;
+    } else if (strcmp(argv[i], "--jitless") == 0) {
+      bare__platform_options.disable_optimizing_compiler = true;
     }
   }
 
