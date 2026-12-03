@@ -53,6 +53,7 @@ struct bare_runtime_s {
   } transitions;
 
   bool closed;
+  bool running;
 };
 
 struct bare_process_s {
