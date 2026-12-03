@@ -260,6 +260,22 @@ bare_runtime__on_uncaught_exception(js_env_t *env, js_value_t *error, void *data
   assert(err == 0);
 }
 
+// JavaScript run outside of the loop, such as from a callback of the toolkit
+// an embedder integrates with, may start timers that the embedder does not know
+// to wait for. Waking the loop has the embedder run it and so ask for its
+// timeout again. The signal does nothing when no transition is pending.
+static void
+bare_runtime__on_stack_emptied(js_env_t *env, void *data) {
+  int err;
+
+  bare_runtime_t *runtime = data;
+
+  if (runtime->running) return;
+
+  err = uv_async_send(&runtime->signal);
+  assert(err == 0);
+}
+
 static void
 bare_runtime__on_unhandled_rejection(js_env_t *env, js_value_t *reason, js_value_t *promise, void *data) {
   int err;
@@ -1735,6 +1751,7 @@ bare_runtime_setup(uv_loop_t *loop, bare_process_t *process, bare_runtime_t *run
   runtime->deadline = 0;
 
   runtime->closed = false;
+  runtime->running = false;
 
   memset(&runtime->transitions, 0, sizeof(runtime->transitions));
 
@@ -1772,6 +1789,9 @@ bare_runtime_setup(uv_loop_t *loop, bare_process_t *process, bare_runtime_t *run
   assert(err == 0);
 
   err = js_on_unhandled_rejection(env, bare_runtime__on_unhandled_rejection, (void *) runtime);
+  assert(err == 0);
+
+  err = js_on_stack_emptied(env, bare_runtime__on_stack_emptied, (void *) runtime);
   assert(err == 0);
 
   js_value_t *argv;
@@ -2221,6 +2241,10 @@ bare_runtime_run(bare_runtime_t *runtime, uv_run_mode mode) {
 
   bare_process_t *previous = bare_addon_attach(runtime);
 
+  bool running = runtime->running;
+
+  runtime->running = true;
+
   for (;;) {
     err = uv_run(runtime->loop, mode);
 
@@ -2254,6 +2278,8 @@ bare_runtime_run(bare_runtime_t *runtime, uv_run_mode mode) {
   err = 0;
 
 done:
+  runtime->running = running;
+
   bare_addon_detach(previous);
 
   return err;

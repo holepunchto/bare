@@ -18,6 +18,7 @@ add_test_executables(
   context-thread.c
   load-result.c
   poll.c
+  poll-wake.c
   restart.c
   run-stop.c
   LINK
