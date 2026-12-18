@@ -24,7 +24,7 @@ else()
   set(hosted ON)
 endif()
 
-set(BARE_ENGINE "github:holepunchto/libjs#b0b94f6" CACHE STRING "The JavaScript engine to use")
+set(BARE_ENGINE "github:holepunchto/libjs#c2e87e6" CACHE STRING "The JavaScript engine to use")
 
 set(BARE_MEMORY_LIMIT 0 CACHE STRING "The default memory limit of each JavaScript heap")
 
